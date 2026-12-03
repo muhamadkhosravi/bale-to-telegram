@@ -17,6 +17,7 @@ TG_API = f"https://api.telegram.org/bot{TG_TOKEN}"
 MEDIA = {
     "photo": ("sendPhoto", "photo"),
     "video": ("sendVideo", "video"),
+    "animation": ("sendAnimation", "animation"),
     "document": ("sendDocument", "document"),
     "audio": ("sendAudio", "audio"),
     "voice": ("sendVoice", "voice"),
@@ -55,7 +56,7 @@ def forward(post, dest):
     caption = post.get("caption") or ""
     if text:
         tg_call("sendMessage", data={"chat_id": dest, "text": text})
-        return
+        return True
     for kind, (method, field) in MEDIA.items():
         if kind in post:
             item = post[kind]
@@ -71,8 +72,9 @@ def forward(post, dest):
             tg_call(method, data=data, files={field: (name, content)})
             if extra:
                 tg_call("sendMessage", data={"chat_id": dest, "text": extra})
-            return
-    print("Unsupported message type, skipped")
+            return True
+    print("UNSUPPORTED message type. Fields:", list(post.keys()))
+    return False
 
 
 def main():
@@ -94,8 +96,10 @@ def main():
             print("SKIPPED (chat not in ROUTES)")
             continue
         try:
-            forward(post, dest)
-            print(f"Forwarded {u['update_id']} -> {dest}")
+            if forward(post, dest):
+                print(f"Forwarded {u['update_id']} -> {dest}")
+            else:
+                print(f"NOT forwarded {u['update_id']}")
         except Exception as e:
             print(f"FAILED {u['update_id']}: {e}")
     bale_updates(offset=last_id + 1)
