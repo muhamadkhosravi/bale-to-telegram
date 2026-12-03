@@ -7,6 +7,7 @@ TG_TOKEN = os.environ["TELEGRAM_TOKEN"]
 # هر خط: شناسه کانال بله : مقصد در تلگرام
 ROUTES = {
     "5283876631": "@sarmayehfa",
+    "6257372393": "@pilyadedu",
 }
 
 BALE_API = f"https://tapi.bale.ai/bot{BALE_TOKEN}"
