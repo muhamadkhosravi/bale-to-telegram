@@ -77,10 +77,14 @@ def main():
         return
     last_id = max(u["update_id"] for u in updates)
     for u in updates:
-        print("UPDATE KEYS:", list(u.keys()))
-        post = u.get("channel_post")
+        post = u.get("channel_post") or u.get("message")
         if not post:
-            print("SKIPPED (not a channel_post)")
+            print("SKIPPED (no message)")
+            continue
+        chat = post.get("chat", {})
+        print("CHAT:", chat.get("type"), chat.get("id"), chat.get("title"))
+        if (post.get("text") or "").startswith("/"):
+            print("SKIPPED (command)")
             continue
         try:
             forward(post)
