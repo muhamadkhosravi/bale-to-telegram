@@ -3,7 +3,11 @@ import requests
 
 BALE_TOKEN = os.environ["BALE_TOKEN"]
 TG_TOKEN = os.environ["TELEGRAM_TOKEN"]
-TG_CHANNEL = os.environ["TELEGRAM_CHANNEL"]
+
+# هر خط: شناسه کانال بله : مقصد در تلگرام
+ROUTES = {
+    "5283876631": "@sarmayehfa",
+}
 
 BALE_API = f"https://tapi.bale.ai/bot{BALE_TOKEN}"
 BALE_FILES = f"https://tapi.bale.ai/file/bot{BALE_TOKEN}"
@@ -45,11 +49,11 @@ def download(file_id):
     return f.content, os.path.basename(path)
 
 
-def forward(post):
+def forward(post, dest):
     text = post.get("text")
     caption = post.get("caption") or ""
     if text:
-        tg_call("sendMessage", data={"chat_id": TG_CHANNEL, "text": text})
+        tg_call("sendMessage", data={"chat_id": dest, "text": text})
         return
     for kind, (method, field) in MEDIA.items():
         if kind in post:
@@ -57,7 +61,7 @@ def forward(post):
             if kind == "photo":
                 item = item[-1]
             content, name = download(item["file_id"])
-            data = {"chat_id": TG_CHANNEL}
+            data = {"chat_id": dest}
             extra = ""
             if len(caption) <= 1024:
                 data["caption"] = caption
@@ -65,7 +69,7 @@ def forward(post):
                 extra = caption
             tg_call(method, data=data, files={field: (name, content)})
             if extra:
-                tg_call("sendMessage", data={"chat_id": TG_CHANNEL, "text": extra})
+                tg_call("sendMessage", data={"chat_id": dest, "text": extra})
             return
     print("Unsupported message type, skipped")
 
@@ -82,13 +86,15 @@ def main():
             print("SKIPPED (no message)")
             continue
         chat = post.get("chat", {})
-        print("CHAT:", chat.get("type"), chat.get("id"), chat.get("title"))
-        if (post.get("text") or "").startswith("/"):
-            print("SKIPPED (command)")
+        chat_id = str(chat.get("id"))
+        print("CHAT:", chat.get("type"), chat_id, chat.get("title"))
+        dest = ROUTES.get(chat_id)
+        if not dest:
+            print("SKIPPED (chat not in ROUTES)")
             continue
         try:
-            forward(post)
-            print(f"Forwarded {u['update_id']}")
+            forward(post, dest)
+            print(f"Forwarded {u['update_id']} -> {dest}")
         except Exception as e:
             print(f"FAILED {u['update_id']}: {e}")
     bale_updates(offset=last_id + 1)
