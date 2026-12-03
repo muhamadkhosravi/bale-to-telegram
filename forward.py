@@ -76,9 +76,11 @@ def main():
     if not updates:
         return
     last_id = max(u["update_id"] for u in updates)
-    for u in updates:
+        for u in updates:
+        print("UPDATE KEYS:", list(u.keys()))
         post = u.get("channel_post")
         if not post:
+            print("SKIPPED (not a channel_post)")
             continue
         try:
             forward(post)
